@@ -1,0 +1,46 @@
+// Deliberately without #include <winver.h>: this script has to compile with
+// rc.exe, llvm-rc and windres alike, even when the Windows SDK INCLUDE paths
+// are not set. The constants are therefore spelled out numerically.
+
+1 ICON "assets/micmute.ico"
+1 24 "assets/micmute.manifest"   // 24 = RT_MANIFEST, 1 = application manifest
+
+1 VERSIONINFO
+FILEVERSION     3,0,0,0
+PRODUCTVERSION  3,0,0,0
+FILEFLAGSMASK   0x0000003FL
+FILEFLAGS       0x00000000L
+FILEOS          0x00040004L        // VOS_NT_WINDOWS32
+FILETYPE        0x00000001L        // VFT_APP
+FILESUBTYPE     0x00000000L
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040704b0"
+        BEGIN
+            VALUE "CompanyName",      "MicMute"
+            VALUE "FileDescription",  "MicMute - mute your microphone with a hotkey"
+            VALUE "FileVersion",      "3.0.0.0"
+            VALUE "InternalName",     "micmute"
+            VALUE "LegalCopyright",   "MIT License"
+            VALUE "OriginalFilename", "micmute.exe"
+            VALUE "ProductName",      "MicMute"
+            VALUE "ProductVersion",   "3.0.0.0"
+        END
+        BLOCK "040904b0"
+        BEGIN
+            VALUE "CompanyName",      "MicMute"
+            VALUE "FileDescription",  "MicMute - mute your microphone with a hotkey"
+            VALUE "FileVersion",      "3.0.0.0"
+            VALUE "InternalName",     "micmute"
+            VALUE "LegalCopyright",   "MIT License"
+            VALUE "OriginalFilename", "micmute.exe"
+            VALUE "ProductName",      "MicMute"
+            VALUE "ProductVersion",   "3.0.0.0"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x407, 1200, 0x409, 1200
+    END
+END
