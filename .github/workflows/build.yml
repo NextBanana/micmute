@@ -1,0 +1,56 @@
+name: build
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Rust
+        run: rustup toolchain install stable --profile minimal --no-self-update
+
+      - name: Build
+        run: cargo build --release
+
+      - name: Verify embedded resources
+        shell: pwsh
+        run: |
+          $info = (Get-Item target\release\micmute.exe).VersionInfo
+          if (-not $info.FileVersion) {
+            Write-Error "Version block missing - rc.exe was not found, resources are not embedded."
+            exit 1
+          }
+          Write-Output "FileVersion:     $($info.FileVersion)"
+          Write-Output "ProductName:     $($info.ProductName)"
+          Write-Output "FileDescription: $($info.FileDescription)"
+
+      - name: Checksum
+        shell: pwsh
+        run: |
+          $hash = (Get-FileHash target\release\micmute.exe -Algorithm SHA256).Hash
+          Write-Output "SHA256: $hash"
+          $hash | Out-File -Encoding ascii micmute.exe.sha256
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: micmute-windows-x64
+          path: |
+            target/release/micmute.exe
+            micmute.exe.sha256
+
+      - name: Attach to release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            target/release/micmute.exe
+            micmute.exe.sha256
