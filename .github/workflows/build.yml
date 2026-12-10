@@ -1,16 +1,31 @@
 name: build
 
+# Every push to main is built. If the version in Cargo.toml has no release yet,
+# the run also publishes one: tag v<version> with micmute.exe and its SHA256
+# sum. Raising the version is all it takes to ship - no matter whether the
+# change arrives as a merged pull request or as a direct push. Pushes that leave
+# the version alone (docs, workflow tweaks) only build.
+#
+# The version lives in three files: Cargo.toml, assets/micmute.rc and
+# assets/micmute.manifest. The build stops if they disagree.
 on:
   push:
     branches: [main]
-    tags: ["v*"]
+  pull_request:
   workflow_dispatch:
+
+# Runs on main finish one after another, so two runs never race for the same
+# release. Pull request runs are replaced by newer pushes.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
 
 jobs:
   windows:
     runs-on: windows-latest
-    permissions:
-      contents: write
 
     steps:
       - uses: actions/checkout@v7
@@ -33,25 +48,114 @@ jobs:
           Write-Output "ProductName:     $($info.ProductName)"
           Write-Output "FileDescription: $($info.FileDescription)"
 
-      - name: Checksum
+          # The first 'version =' line in Cargo.toml belongs to [package].
+          $cargo = (Select-String -Path Cargo.toml -Pattern '^version\s*=\s*"([^"]+)"' |
+                    Select-Object -First 1).Matches[0].Groups[1].Value
+          $quad = "$cargo.0"
+          $manifest = Get-Content assets\micmute.manifest -Raw
+          $problems = @()
+          if ($info.FileVersion -ne $quad)    { $problems += "FileVersion in assets/micmute.rc is $($info.FileVersion)" }
+          if ($info.ProductVersion -ne $quad) { $problems += "ProductVersion in assets/micmute.rc is $($info.ProductVersion)" }
+          if ($manifest -notmatch "version=`"$([regex]::Escape($quad))`"") { $problems += "assets/micmute.manifest does not carry version=`"$quad`"" }
+          if ($problems) {
+            $problems | ForEach-Object { Write-Output "  $_" }
+            Write-Error "Cargo.toml says $cargo, the other files disagree. Raise the version in all three files."
+            exit 1
+          }
+          Write-Output "Version:         $cargo (Cargo.toml, micmute.rc and micmute.manifest agree)"
+
+      - name: Package
         shell: pwsh
         run: |
-          $hash = (Get-FileHash target\release\micmute.exe -Algorithm SHA256).Hash
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item target\release\micmute.exe dist\
+          $hash = (Get-FileHash dist\micmute.exe -Algorithm SHA256).Hash
           Write-Output "SHA256: $hash"
-          $hash | Out-File -Encoding ascii micmute.exe.sha256
+          $hash | Out-File -Encoding ascii dist\micmute.exe.sha256
 
       - name: Upload artifact
         uses: actions/upload-artifact@v7
         with:
           name: micmute-windows-x64
-          path: |
-            target/release/micmute.exe
-            micmute.exe.sha256
+          path: dist/
+          if-no-files-found: error
 
-      - name: Attach to release
-        if: startsWith(github.ref, 'refs/tags/')
-        uses: softprops/action-gh-release@v3
+  release:
+    name: Publish release
+    needs: windows
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v7
         with:
-          files: |
-            target/release/micmute.exe
-            micmute.exe.sha256
+          # all tags, plus the history for the change check below
+          fetch-depth: 0
+
+      - name: Check whether this version is new
+        id: version
+        run: |
+          set -euo pipefail
+          version=$(awk -F'"' '/^\[package\]/ {p=1; next} /^\[/ {p=0} p && /^version[[:space:]]*=/ {print $2; exit}' Cargo.toml)
+          if [ -z "$version" ]; then
+            echo "::error::No version found in Cargo.toml"
+            exit 1
+          fi
+          tag="v$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+          # Early releases were tagged without the leading "v" - both count.
+          existing=""
+          for t in "$tag" "$version"; do
+            if git rev-parse -q --verify "refs/tags/$t" >/dev/null; then
+              existing="$t"
+              break
+            fi
+          done
+
+          if [ -z "$existing" ]; then
+            echo "Version $version has no release yet - publishing $tag."
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          echo "publish=false" >> "$GITHUB_OUTPUT"
+          changed=$(git diff --name-only "$existing" HEAD -- src assets build.rs Cargo.toml Cargo.lock)
+          if [ -n "$changed" ]; then
+            echo "Changed since $existing:"
+            printf '%s\n' "$changed" | sed 's/^/  /'
+            echo "::warning title=No release::Files that go into micmute.exe changed since $existing, but the version is still $version. Raise it in Cargo.toml, assets/micmute.rc and assets/micmute.manifest to publish a release."
+          else
+            echo "Version $version is already released as $existing - nothing to publish."
+          fi
+
+      - name: Download build
+        if: steps.version.outputs.publish == 'true'
+        uses: actions/download-artifact@v8
+        with:
+          name: micmute-windows-x64
+          path: dist
+
+      - name: Publish release
+        if: steps.version.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          cat > notes.md <<'EOF'
+          Windows x64 build of MicMute, built by GitHub Actions from the tagged commit.
+
+          The `.exe` is not code-signed, so SmartScreen may show "Windows protected your PC" on first launch — *More info* › *Run anyway* starts it. Some virus scanners flag small unsigned tools by mistake; compare the attached SHA256 sum with the one in the build log.
+          EOF
+          gh release create "$TAG" dist/micmute.exe dist/micmute.exe.sha256 \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "MicMute $VERSION" \
+            --notes-file notes.md \
+            --generate-notes
+          echo "Published https://github.com/$GITHUB_REPOSITORY/releases/tag/$TAG"

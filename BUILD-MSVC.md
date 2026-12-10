@@ -64,20 +64,28 @@ The run deliberately fails if the icon, manifest and version block could not be
 embedded, so an exe without them never comes out of it. If the run shows a red
 cross, open it and read the **Verify embedded resources** step.
 
-### 5. Optional: publish a release
+### 5. Releases happen on their own
 
 A release gives you a permanent download link and a version number others can
-refer to.
+refer to. You do not create it by hand: every push to `main` — a direct commit
+or a merged pull request — is built, and if the version in `Cargo.toml` has no
+release yet, the run publishes one with the tag `v<version>`, the exe and its
+checksum. Pushes that keep the version (README edits, for example) only build.
 
-1. On the repository main page, click **Releases** in the right sidebar, then
-   **Draft a new release**.
-2. Under **Choose a tag**, type a new tag such as `v3.0.0` and click
-   **Create new tag on publish**.
-3. Give it a title, optionally a description.
-4. Click **Publish release**.
+To ship a new version, raise it in all three places before or with the change:
 
-Publishing the tag starts the workflow again. Once it finishes, the exe and its
-checksum are attached to the release automatically.
+| File | Where |
+|---|---|
+| `Cargo.toml` | `version = "3.0.2"` |
+| `assets/micmute.rc` | `FILEVERSION` and `PRODUCTVERSION` (`3,0,2,0`), and the `FileVersion` and `ProductVersion` strings (`3.0.2.0`) — each appears twice |
+| `assets/micmute.manifest` | `version="3.0.2.0"` |
+
+If they disagree, the **Verify embedded resources** step stops the run before
+anything is published. If program files changed but the version did not, the
+run stays green and shows a yellow *No release* warning instead.
+
+Pull requests are built too, so the check mark on the pull request tells you
+whether the change compiles; the release only follows after the merge.
 
 ### Editing files in the browser
 
