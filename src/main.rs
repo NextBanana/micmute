@@ -4,9 +4,9 @@
 
 mod audio;
 mod config;
+mod glyph;
 mod hooks;
 mod hotkey;
-mod glyph;
 mod icon;
 mod overlay;
 mod sound;
@@ -126,7 +126,9 @@ fn main() {
 
         let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
 
-        let Ok(module) = GetModuleHandleW(None) else { return };
+        let Ok(module) = GetModuleHandleW(None) else {
+            return;
+        };
         let instance: HINSTANCE = module.into();
 
         let class = wide(CLASS_NAME);
@@ -168,10 +170,10 @@ fn main() {
         // If rendering fails, a stock icon beats none at all: a tray entry
         // without an icon is practically invisible.
         let fallback = LoadIconW(None, IDI_APPLICATION).unwrap_or_default();
-        let icon_on = icon::create_hicon(&glyph::render(icon_size, false, false, true))
-            .unwrap_or(fallback);
-        let icon_off = icon::create_hicon(&glyph::render(icon_size, true, false, true))
-            .unwrap_or(fallback);
+        let icon_on =
+            icon::create_hicon(&glyph::render(icon_size, false, false, true)).unwrap_or(fallback);
+        let icon_off =
+            icon::create_hicon(&glyph::render(icon_size, true, false, true)).unwrap_or(fallback);
 
         let overlay = Overlay::create(instance);
         let taskbar_msg = {
@@ -191,7 +193,11 @@ fn main() {
             saved_mouse_hook: false,
             tray_retries: 0,
         };
-        state.muted = state.audio.as_ref().and_then(|a| a.is_muted()).unwrap_or(false);
+        state.muted = state
+            .audio
+            .as_ref()
+            .and_then(|a| a.is_muted())
+            .unwrap_or(false);
 
         let boxed = Box::into_raw(Box::new(state));
         APP.store(boxed, Relaxed);
@@ -359,7 +365,12 @@ impl App {
                 ov.set_visible(true);
             }
             let _ = KillTimer(Some(self.hwnd), TIMER_FLASH);
-            SetTimer(Some(self.hwnd), TIMER_FLASH, self.cfg.overlay_flash_ms, None);
+            SetTimer(
+                Some(self.hwnd),
+                TIMER_FLASH,
+                self.cfg.overlay_flash_ms,
+                None,
+            );
         }
         self.update_topmost_timer();
     }
@@ -389,10 +400,17 @@ impl App {
         unsafe {
             let mut nid = self.tray_base();
             nid.uFlags = NIF_ICON | NIF_TIP;
-            nid.hIcon = if self.muted { self.icon_off } else { self.icon_on };
+            nid.hIcon = if self.muted {
+                self.icon_off
+            } else {
+                self.icon_on
+            };
             let status = if self.muted { "muted" } else { "live" };
-            let mode =
-                if self.cfg.mode == Mode::PushToTalk { "Push-to-talk" } else { "Toggle" };
+            let mode = if self.cfg.mode == Mode::PushToTalk {
+                "Push-to-talk"
+            } else {
+                "Toggle"
+            };
             let tip = format!(
                 "MicMute \u{2014} microphone {status}\n{mode}: {}",
                 self.cfg.hotkey.display()
@@ -478,7 +496,11 @@ impl App {
             let mut nid = self.tray_base();
             nid.uFlags = NIF_ICON | NIF_MESSAGE | NIF_TIP;
             nid.uCallbackMessage = MSG_TRAY;
-            nid.hIcon = if self.muted { self.icon_off } else { self.icon_on };
+            nid.hIcon = if self.muted {
+                self.icon_off
+            } else {
+                self.icon_on
+            };
             wide_into(&mut nid.szTip, "MicMute");
 
             if Shell_NotifyIconW(NIM_ADD, &nid).as_bool() {
@@ -515,16 +537,25 @@ impl App {
 
             // The text buffers must stay alive until TrackPopupMenu returns.
             let mut keep: Vec<Vec<u16>> = Vec::new();
-            let check =
-                |on: bool| if on { MF_STRING | MF_CHECKED } else { MF_STRING | MF_UNCHECKED };
+            let check = |on: bool| {
+                if on {
+                    MF_STRING | MF_CHECKED
+                } else {
+                    MF_STRING | MF_UNCHECKED
+                }
+            };
 
             let mut items: Vec<(HMENU, MENU_ITEM_FLAGS, usize, String)> = Vec::new();
             items.push((
                 menu,
                 MF_STRING,
                 ID_TOGGLE,
-                if self.muted { "Unmute microphone" } else { "Mute microphone" }
-                    .to_string(),
+                if self.muted {
+                    "Unmute microphone"
+                } else {
+                    "Mute microphone"
+                }
+                .to_string(),
             ));
             items.push((menu, MF_SEPARATOR, 0, String::new()));
             items.push((
@@ -545,7 +576,12 @@ impl App {
                 ID_SET_HOTKEY,
                 format!("Change hotkey \u{2026}\t{}", self.cfg.hotkey.display()),
             ));
-            items.push((menu, check(self.cfg.suppress), ID_SUPPRESS, "Swallow the key".into()));
+            items.push((
+                menu,
+                check(self.cfg.suppress),
+                ID_SUPPRESS,
+                "Swallow the key".into(),
+            ));
             items.push((
                 menu,
                 check(self.cfg.all_devices),
@@ -553,7 +589,12 @@ impl App {
                 "Switch all microphones".into(),
             ));
             items.push((menu, MF_SEPARATOR, 0, String::new()));
-            items.push((menu, check(self.cfg.sound), ID_SOUND, "Notification tone".into()));
+            items.push((
+                menu,
+                check(self.cfg.sound),
+                ID_SOUND,
+                "Notification tone".into(),
+            ));
 
             items.push((
                 ovl_menu,
@@ -595,7 +636,12 @@ impl App {
             items.push((ovl_menu, MF_STRING, ID_OVL_BIGGER, "Larger".into()));
             items.push((ovl_menu, MF_STRING, ID_OVL_SMALLER, "Smaller".into()));
             items.push((ovl_menu, MF_STRING, ID_OVL_OPAQUE, "More opaque".into()));
-            items.push((ovl_menu, MF_STRING, ID_OVL_TRANSPARENT, "More transparent".into()));
+            items.push((
+                ovl_menu,
+                MF_STRING,
+                ID_OVL_TRANSPARENT,
+                "More transparent".into(),
+            ));
             items.push((ovl_menu, MF_STRING, ID_OVL_RESET, "Reset position".into()));
 
             for (target, flags, id, text) in &items {
@@ -610,7 +656,11 @@ impl App {
 
             let tail: Vec<(MENU_ITEM_FLAGS, usize, String)> = vec![
                 (MF_SEPARATOR, 0, String::new()),
-                (check(autostart_enabled()), ID_AUTOSTART, "Start with Windows".into()),
+                (
+                    check(autostart_enabled()),
+                    ID_AUTOSTART,
+                    "Start with Windows".into(),
+                ),
                 (MF_SEPARATOR, 0, String::new()),
                 (MF_STRING, ID_EXIT, "Exit".into()),
             ];
@@ -694,10 +744,7 @@ impl App {
                 self.cfg.sound = !self.cfg.sound;
                 self.cfg.save();
             }
-            ID_OVL_MODE_ALWAYS
-            | ID_OVL_MODE_MUTED
-            | ID_OVL_MODE_UNMUTED
-            | ID_OVL_MODE_CHANGE
+            ID_OVL_MODE_ALWAYS | ID_OVL_MODE_MUTED | ID_OVL_MODE_UNMUTED | ID_OVL_MODE_CHANGE
             | ID_OVL_MODE_OFF => {
                 self.cfg.overlay_mode = match id {
                     ID_OVL_MODE_ALWAYS => OverlayMode::Always,
@@ -798,7 +845,6 @@ impl App {
         }
     }
 }
-
 
 // -------------------------------------------------------------------- Helpers
 

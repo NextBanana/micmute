@@ -79,12 +79,22 @@ fn find_rc() -> Option<PathBuf> {
 
     // Otherwise look inside the Windows SDK and take the newest version.
     for var in ["ProgramFiles(x86)", "ProgramFiles"] {
-        let Ok(program_files) = std::env::var(var) else { continue };
-        let bin = Path::new(&program_files).join("Windows Kits").join("10").join("bin");
-        let Ok(entries) = std::fs::read_dir(&bin) else { continue };
+        let Ok(program_files) = std::env::var(var) else {
+            continue;
+        };
+        let bin = Path::new(&program_files)
+            .join("Windows Kits")
+            .join("10")
+            .join("bin");
+        let Ok(entries) = std::fs::read_dir(&bin) else {
+            continue;
+        };
 
-        let mut versions: Vec<PathBuf> =
-            entries.flatten().map(|e| e.path()).filter(|p| p.is_dir()).collect();
+        let mut versions: Vec<PathBuf> = entries
+            .flatten()
+            .map(|e| e.path())
+            .filter(|p| p.is_dir())
+            .collect();
         versions.sort();
 
         for version in versions.into_iter().rev() {

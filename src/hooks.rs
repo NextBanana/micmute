@@ -11,7 +11,9 @@ use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::Input::KeyboardAndMouse::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
-use crate::hotkey::{MOD_ALT, MOD_CTRL, MOD_SHIFT, MOD_WIN, VK_MOUSE_MIDDLE, VK_MOUSE_X1, VK_MOUSE_X2};
+use crate::hotkey::{
+    MOD_ALT, MOD_CTRL, MOD_SHIFT, MOD_WIN, VK_MOUSE_MIDDLE, VK_MOUSE_X1, VK_MOUSE_X2,
+};
 
 pub const MSG_TOGGLE: u32 = WM_APP + 1;
 pub const MSG_PTT_DOWN: u32 = WM_APP + 2;
@@ -163,7 +165,11 @@ unsafe extern "system" fn mouse_proc(code: i32, wparam: WPARAM, lparam: LPARAM) 
             WM_MBUTTONDOWN => Some((VK_MOUSE_MIDDLE, true, false)),
             WM_MBUTTONUP => Some((VK_MOUSE_MIDDLE, false, true)),
             WM_XBUTTONDOWN | WM_XBUTTONUP => {
-                let vk = if (ms.mouseData >> 16) as u16 == 1 { VK_MOUSE_X1 } else { VK_MOUSE_X2 };
+                let vk = if (ms.mouseData >> 16) as u16 == 1 {
+                    VK_MOUSE_X1
+                } else {
+                    VK_MOUSE_X2
+                };
                 Some((vk, msg == WM_XBUTTONDOWN, msg == WM_XBUTTONUP))
             }
             _ => None,

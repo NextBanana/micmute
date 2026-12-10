@@ -8,8 +8,8 @@ use windows::Win32::Foundation::{COLORREF, HWND, LPARAM, LRESULT, POINT, RECT, S
 use windows::Win32::Graphics::Gdi::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
-use crate::hooks::{MSG_MENU, MSG_OVERLAY_MOVED};
 use crate::glyph;
+use crate::hooks::{MSG_MENU, MSG_OVERLAY_MOVED};
 use crate::icon;
 use crate::util::wide;
 

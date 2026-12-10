@@ -3,7 +3,7 @@
 use std::path::PathBuf;
 
 use windows::Win32::System::Com::CoTaskMemFree;
-use windows::Win32::UI::Shell::{SHGetKnownFolderPath, FOLDERID_RoamingAppData, KF_FLAG_DEFAULT};
+use windows::Win32::UI::Shell::{FOLDERID_RoamingAppData, SHGetKnownFolderPath, KF_FLAG_DEFAULT};
 
 /// Converts a Rust string into a null-terminated UTF-16 buffer.
 pub fn wide(s: &str) -> Vec<u16> {

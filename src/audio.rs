@@ -87,7 +87,11 @@ impl Audio {
     fn watch_devices(&mut self) {
         let client: IMMNotificationClient = DeviceWatcher.into();
         unsafe {
-            if self.enumerator.RegisterEndpointNotificationCallback(&client).is_ok() {
+            if self
+                .enumerator
+                .RegisterEndpointNotificationCallback(&client)
+                .is_ok()
+            {
                 self.device_watcher = Some(client);
             }
         }
@@ -165,7 +169,9 @@ impl Audio {
     fn all_endpoints(&self) -> Vec<IAudioEndpointVolume> {
         let mut out = Vec::new();
         unsafe {
-            let Ok(collection) = self.enumerator.EnumAudioEndpoints(eCapture, DEVICE_STATE_ACTIVE)
+            let Ok(collection) = self
+                .enumerator
+                .EnumAudioEndpoints(eCapture, DEVICE_STATE_ACTIVE)
             else {
                 return out;
             };
@@ -185,7 +191,9 @@ impl Audio {
         self.release_endpoint();
         unsafe {
             if let Some(client) = &self.device_watcher {
-                let _ = self.enumerator.UnregisterEndpointNotificationCallback(client);
+                let _ = self
+                    .enumerator
+                    .UnregisterEndpointNotificationCallback(client);
             }
         }
         self.device_watcher = None;

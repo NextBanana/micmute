@@ -16,7 +16,11 @@ fn sd_segment(px: f32, py: f32, ax: f32, ay: f32, bx: f32, by: f32) -> f32 {
     let (pax, pay) = (px - ax, py - ay);
     let (bax, bay) = (bx - ax, by - ay);
     let denom = bax * bax + bay * bay;
-    let h = if denom > 0.0 { ((pax * bax + pay * bay) / denom).clamp(0.0, 1.0) } else { 0.0 };
+    let h = if denom > 0.0 {
+        ((pax * bax + pay * bay) / denom).clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
     let (dx, dy) = (pax - bax * h, pay - bay * h);
     (dx * dx + dy * dy).sqrt()
 }
@@ -98,7 +102,11 @@ pub fn render(size: i32, muted: bool, backdrop: bool, outline: bool) -> Image {
         }
     }
 
-    Image { w: size, h: size, px }
+    Image {
+        w: size,
+        h: size,
+        px,
+    }
 }
 
 /// "source over" compositing with straight alpha.
@@ -127,10 +135,7 @@ impl Image {
             .map(|&p| {
                 let a = (p >> 24) & 0xFF;
                 let m = |c: u32| (c * a + 127) / 255;
-                (a << 24)
-                    | (m((p >> 16) & 0xFF) << 16)
-                    | (m((p >> 8) & 0xFF) << 8)
-                    | m(p & 0xFF)
+                (a << 24) | (m((p >> 16) & 0xFF) << 16) | (m((p >> 8) & 0xFF) << 8) | m(p & 0xFF)
             })
             .collect()
     }

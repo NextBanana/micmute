@@ -88,11 +88,19 @@ impl Config {
             if line.is_empty() || line.starts_with('#') || line.starts_with(';') {
                 continue;
             }
-            let Some((key, val)) = line.split_once('=') else { continue };
+            let Some((key, val)) = line.split_once('=') else {
+                continue;
+            };
             let key = key.trim();
             let val = val.trim();
             match key {
-                "mode" => cfg.mode = if val == "ptt" { Mode::PushToTalk } else { Mode::Toggle },
+                "mode" => {
+                    cfg.mode = if val == "ptt" {
+                        Mode::PushToTalk
+                    } else {
+                        Mode::Toggle
+                    }
+                }
                 "hotkey" => {
                     if let Some(h) = Hotkey::from_config(val) {
                         cfg.hotkey = h;
@@ -103,8 +111,11 @@ impl Config {
                 "sound" => cfg.sound = val == "1",
                 // Legacy key from version 2.0: overlay=0/1
                 "overlay" => {
-                    cfg.overlay_mode =
-                        if val == "1" { OverlayMode::Always } else { OverlayMode::Off }
+                    cfg.overlay_mode = if val == "1" {
+                        OverlayMode::Always
+                    } else {
+                        OverlayMode::Off
+                    }
                 }
                 "overlay_mode" => {
                     cfg.overlay_mode = match val {
@@ -149,7 +160,11 @@ impl Config {
              overlay_y={}\n\
              overlay_size={}\n\
              overlay_alpha={}\n",
-            if self.mode == Mode::PushToTalk { "ptt" } else { "toggle" },
+            if self.mode == Mode::PushToTalk {
+                "ptt"
+            } else {
+                "toggle"
+            },
             self.hotkey.to_config(),
             self.suppress as u8,
             self.all_devices as u8,
@@ -187,7 +202,14 @@ pub fn autostart_enabled() -> bool {
         let sub = wide(RUN_KEY);
         let name = wide(RUN_VALUE);
         let mut key = HKEY::default();
-        if RegOpenKeyExW(HKEY_CURRENT_USER, PCWSTR(sub.as_ptr()), None, KEY_READ, &mut key).is_err()
+        if RegOpenKeyExW(
+            HKEY_CURRENT_USER,
+            PCWSTR(sub.as_ptr()),
+            None,
+            KEY_READ,
+            &mut key,
+        )
+        .is_err()
         {
             return false;
         }
@@ -211,8 +233,14 @@ pub fn set_autostart(enable: bool) {
         let sub = wide(RUN_KEY);
         let name = wide(RUN_VALUE);
         let mut key = HKEY::default();
-        if RegOpenKeyExW(HKEY_CURRENT_USER, PCWSTR(sub.as_ptr()), None, KEY_WRITE, &mut key)
-            .is_err()
+        if RegOpenKeyExW(
+            HKEY_CURRENT_USER,
+            PCWSTR(sub.as_ptr()),
+            None,
+            KEY_WRITE,
+            &mut key,
+        )
+        .is_err()
         {
             return;
         }

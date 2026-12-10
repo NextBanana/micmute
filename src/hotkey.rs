@@ -21,7 +21,10 @@ pub struct Hotkey {
 impl Default for Hotkey {
     fn default() -> Self {
         // Default: Ctrl + Shift + M
-        Hotkey { vk: 0x4D, mods: MOD_CTRL | MOD_SHIFT }
+        Hotkey {
+            vk: 0x4D,
+            mods: MOD_CTRL | MOD_SHIFT,
+        }
     }
 }
 
@@ -38,7 +41,10 @@ impl Hotkey {
 
     pub fn from_config(s: &str) -> Option<Hotkey> {
         let (m, v) = s.split_once(':')?;
-        Some(Hotkey { mods: m.trim().parse().ok()?, vk: v.trim().parse().ok()? })
+        Some(Hotkey {
+            mods: m.trim().parse().ok()?,
+            vk: v.trim().parse().ok()?,
+        })
     }
 
     /// Display name. The key itself is named by Windows and therefore follows
@@ -74,9 +80,20 @@ fn key_name(vk: u32) -> String {
     // GetKeyNameTextW reports the numpad name for keys such as Home.
     let extended = matches!(
         VIRTUAL_KEY(vk as u16),
-        VK_INSERT | VK_DELETE | VK_HOME | VK_END | VK_PRIOR | VK_NEXT
-            | VK_LEFT | VK_RIGHT | VK_UP | VK_DOWN
-            | VK_NUMLOCK | VK_DIVIDE | VK_RCONTROL | VK_RMENU
+        VK_INSERT
+            | VK_DELETE
+            | VK_HOME
+            | VK_END
+            | VK_PRIOR
+            | VK_NEXT
+            | VK_LEFT
+            | VK_RIGHT
+            | VK_UP
+            | VK_DOWN
+            | VK_NUMLOCK
+            | VK_DIVIDE
+            | VK_RCONTROL
+            | VK_RMENU
     );
 
     unsafe {
