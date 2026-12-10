@@ -1,6 +1,6 @@
 [package]
 name = "micmute"
-version = "3.0.0"
+version = "3.0.1"
 edition = "2021"
 description = "Lean Windows tool for muting the microphone with a hotkey"
 license = "MIT"
@@ -8,10 +8,10 @@ license = "MIT"
 # Needed by the absolute paths the implement macro generates.
 # Already present in the dependency tree of `windows` anyway.
 [dependencies.windows-core]
-version = "0.62"
+version = "0.101"
 
 [dependencies.windows]
-version = "0.62"
+version = "0.101"
 features = [
     "Win32_Foundation",
     "Win32_System_Com",
